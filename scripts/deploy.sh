@@ -17,10 +17,12 @@ for required_command in npm aws openssl; do
   fi
 done
 
-if sam --version >/dev/null 2>&1; then
+sam_runtime="/c/Program Files/Amazon/AWSSAMCLI/runtime/python.exe"
+
+if [[ -f "$sam_runtime" ]]; then
+  sam_cli=("$sam_runtime" -m samcli)
+elif command -v sam >/dev/null 2>&1; then
   sam_cli=(sam)
-elif command -v cmd.exe >/dev/null 2>&1 && cmd.exe /d /c sam --version >/dev/null 2>&1; then
-  sam_cli=(cmd.exe //d //c sam)
 else
   echo "AWS SAM CLI is required or is not available on PATH." >&2
   exit 1
