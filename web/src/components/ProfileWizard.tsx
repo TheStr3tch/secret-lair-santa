@@ -41,6 +41,7 @@ export function ProfileWizard({ token, onDone }: { token: string; onDone: () => 
   const [addressRequired, setAddressRequired] = useState(false);
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -58,7 +59,7 @@ export function ProfileWizard({ token, onDone }: { token: string; onDone: () => 
           },
         });
       })
-      .catch((caught: Error) => setError(caught.message))
+      .catch((caught: Error) => setLoadError(caught.message))
       .finally(() => setLoading(false));
   }, [token]);
 
@@ -119,6 +120,13 @@ export function ProfileWizard({ token, onDone }: { token: string; onDone: () => 
   };
 
   if (loading) return <div className="card"><p>Loading your profile…</p></div>;
+  if (loadError) return (
+    <div className="alert alert--error" role="alert">
+      <strong>Your profile could not be loaded.</strong>
+      <p>{loadError}</p>
+      <p>Nothing has been changed. Reopen your private access link or ask the organizer to reset it.</p>
+    </div>
+  );
 
   return (
     <section className="wizard">

@@ -120,12 +120,11 @@ function ClaimPage({ participantId, claimCode }: { participantId: string; claimC
   return <div className="card center-card">{error ? <ErrorCard message={error} /> : <p>{status}</p>}</div>;
 }
 
-function ParticipantAccessPage({ token }: { token: string }) {
+function ParticipantAccessPage({ token, onSaved }: { token: string; onSaved: () => void }) {
   useEffect(() => {
     storage.saveParticipantToken(token);
-    navigate("/profile");
   }, [token]);
-  return <LoadingCard />;
+  return <ProfileWizard token={token} onDone={onSaved} />;
 }
 
 function OrganizerAccessPage({ token }: { token: string }) {
@@ -398,7 +397,12 @@ export default function App() {
   const segments = route.split("/").filter(Boolean);
   let content: React.ReactNode;
   if (segments[0] === "claim" && segments.length === 3) content = <ClaimPage participantId={decodeURIComponent(segments[1])} claimCode={decodeURIComponent(segments[2])} />;
-  else if (segments[0] === "access" && segments.length === 2) content = <ParticipantAccessPage token={decodeURIComponent(segments[1])} />;
+  else if (segments[0] === "access" && segments.length === 2) content = (
+    <ParticipantAccessPage
+      token={decodeURIComponent(segments[1])}
+      onSaved={() => { refresh(); navigate("/"); }}
+    />
+  );
   else if (segments[0] === "organizer-access" && segments.length === 2) content = <OrganizerAccessPage token={decodeURIComponent(segments[1])} />;
   else if (route === "/setup") content = <SetupPage onConfigured={refresh} />;
   else if (route === "/profile") content = <ProfilePage onSaved={() => { refresh(); navigate("/"); }} />;
