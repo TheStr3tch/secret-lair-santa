@@ -37,6 +37,14 @@ aws sts get-caller-identity --no-cli-pager
 bootstrap_hash="$(printf '%s' "$SLS_BOOTSTRAP_SECRET" | openssl dgst -sha256 -r | awk '{print $1}')"
 
 cd "$project_dir"
+
+export PATH="$project_dir/api/node_modules/.bin:$PATH"
+
+if ! esbuild --version >/dev/null 2>&1; then
+  echo "esbuild is unavailable. Run npm run install:all first." >&2
+  exit 1
+fi
+
 echo "Building frontend and API..."
 npm run build
 
