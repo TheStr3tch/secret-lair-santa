@@ -98,7 +98,24 @@ function ClaimPage({ participantId, claimCode }: { participantId: string; claimC
         setStatus(`Welcome, ${name}. Your private link is now saved on this device.`);
         window.setTimeout(() => navigate(`/access/${participantToken}`), 700);
       })
-      .catch((caught: Error) => setError(caught.message));
+      .catch(async (caught: Error) => {
+        const savedToken = storage.participantToken();
+        if (savedToken) {
+          try {
+            const savedParticipant = await api.me(savedToken);
+            if (savedParticipant.participantId === participantId) {
+              setStatus(`Welcome back, ${savedParticipant.name}. Opening your saved profile…`);
+              window.setTimeout(() => navigate("/profile"), 500);
+              return;
+            }
+          } catch {
+            // The saved token is stale; show the claim-link guidance below.
+          }
+        }
+        setError(caught.message.includes("already")
+          ? "This private link has already been claimed on another browser. Open your saved access link or ask the organizer to reset it."
+          : caught.message);
+      });
   }, [participantId, claimCode]);
   return <div className="card center-card">{error ? <ErrorCard message={error} /> : <p>{status}</p>}</div>;
 }
@@ -166,8 +183,8 @@ function SetupPage({ onConfigured }: { onConfigured: () => void }) {
     return (
       <section className="page-section">
         <p className="eyebrow">Exchange created</p>
-        <h1>Send each person their private claim link.</h1>
-        <div className="alert alert--warning">These one-time codes cannot be displayed again. Copy every participant link before leaving this page.</div>
+        <h1>Send each person their private access link.</h1>
+        <div className="alert alert--warning">Each link grants access to one private profile. Send it only to the intended participant and keep a secure copy.</div>
         <div className="card claim-card organizer-recovery">
           <strong>Your organizer recovery link</strong>
           <code>{organizerLink}</code>
@@ -235,6 +252,8 @@ function OrganizerPage({ onDrawn }: { onDrawn: () => void }) {
   const [token, setToken] = useState(storage.organizerToken());
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState("");
+  const [resettingId, setResettingId] = useState("");
+  const [resetLink, setResetLink] = useState<{ name: string; url: string } | null>(null);
   const load = (value = token) => {
     if (!value) return;
     setError("");
@@ -254,6 +273,22 @@ function OrganizerPage({ onDrawn }: { onDrawn: () => void }) {
       onDrawn();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to draw names.");
+    }
+  };
+  const resetAccess = async (participantId: string, name: string) => {
+    if (!window.confirm(`Reset ${name}'s private link? Their previous access link will stop working.`)) return;
+    setResettingId(participantId);
+    setResetLink(null);
+    setError("");
+    try {
+      const result = await api.resetParticipantLink(token, participantId);
+      const url = `${window.location.origin}${window.location.pathname}#/access/${result.participantToken}`;
+      setResetLink({ name: result.name, url });
+      await api.organizerStatus(token).then(setStatus);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to reset the private link.");
+    } finally {
+      setResettingId("");
     }
   };
 
@@ -282,12 +317,25 @@ function OrganizerPage({ onDrawn }: { onDrawn: () => void }) {
         {status.participants.map((participant) => (
           <div className="participant-row" key={participant.participantId}>
             <span>{participant.name}</span>
-            <span className={`status-pill ${participant.completed ? "status-pill--ready" : ""}`}>
-              {participant.completed ? "Ready" : participant.claimed ? "In progress" : "Not claimed"}
-            </span>
+            <div className="participant-actions">
+              <span className={`status-pill ${participant.completed ? "status-pill--ready" : ""}`}>
+                {participant.completed ? "Ready" : participant.claimed ? "In progress" : "Not claimed"}
+              </span>
+              <button className="text-button" type="button" disabled={Boolean(resettingId)} onClick={() => resetAccess(participant.participantId, participant.name)}>
+                {resettingId === participant.participantId ? "Resetting…" : "Reset private link"}
+              </button>
+            </div>
           </div>
         ))}
       </div>
+      {resetLink && (
+        <div className="card claim-card reset-link-card">
+          <strong>New private link for {resetLink.name}</strong>
+          <code>{resetLink.url}</code>
+          <button className="secondary-button" type="button" onClick={() => navigator.clipboard.writeText(resetLink.url)}>Copy link</button>
+          <p className="muted">Copy this now. Resetting again invalidates it.</p>
+        </div>
+      )}
       {status.event?.state === "OPEN"
         ? <button className="primary-button" type="button" disabled={!ready} onClick={draw}>{ready ? "Draw names" : "Waiting for everyone"}</button>
         : <div className="alert alert--success">Names have been drawn. Everyone can now open their private recipient page.</div>}

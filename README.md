@@ -57,17 +57,19 @@ export SLS_BOOTSTRAP_SECRET
 bash scripts/deploy.sh
 ```
 
-Open the resulting CloudFront URL, select **Set up the exchange**, and enter the original setup phrase. The application generates an organizer token and one-time participant links. Copy those links before leaving the setup screen; raw claim codes are never stored.
+Open the resulting CloudFront URL, select **Set up the exchange**, and enter the original setup phrase. The application generates an organizer token and private participant links. Copy those links before leaving the setup screen; only token hashes are stored.
 
 ## Exchange flow
 
 1. Organizer configures the title, date, budget, exchange format, and 3–50 participant names.
-2. Organizer privately sends each one-time claim link.
-3. A participant claims their spot; the claim code is invalidated and a private token is stored in that browser. They can copy a recovery link whose token remains in the URL fragment and is never sent to CloudFront.
+2. Organizer privately sends each reusable participant link.
+3. A participant opens their link and the private token is stored in that browser. The same link can be reopened on another device, and its token remains in the URL fragment so it is never sent to CloudFront.
 4. Everyone completes the MTG profile. Hybrid and mail-only exchanges also require a delivery address.
 5. The organizer dashboard shows only claimed/in-progress/ready status.
 6. When everyone is ready, the organizer runs the one-time draw.
 7. Each participant sees only the person they drew and that person’s profile.
+
+If a participant loses or accidentally shares their link, the organizer can reset it from the dashboard. Resetting preserves the participant's profile while immediately invalidating their previous access link.
 
 ## Privacy and operational notes
 

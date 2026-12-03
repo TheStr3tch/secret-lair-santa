@@ -31,6 +31,7 @@ export const api = {
     body: JSON.stringify({ participantId, claimCode }),
   }),
   me: (token: string) => request<{
+    participantId: string;
     name: string;
     completed: boolean;
     profile: ParticipantProfile | null;
@@ -52,6 +53,14 @@ export const api = {
     participants: NonNullable<EventSummary["participants"]>;
   }>("/api/admin/status", { headers: organizerHeaders(token) }),
   draw: (token: string) => request<{ drawn: true; drawnAt: string }>("/api/admin/draw", {
+    method: "POST",
+    headers: organizerHeaders(token),
+  }),
+  resetParticipantLink: (token: string, participantId: string) => request<{
+    participantId: string;
+    name: string;
+    participantToken: string;
+  }>(`/api/admin/participants/${encodeURIComponent(participantId)}/reset-link`, {
     method: "POST",
     headers: organizerHeaders(token),
   }),

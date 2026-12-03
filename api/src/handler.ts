@@ -188,11 +188,14 @@ async function claim(event: APIGatewayProxyEventV2) {
   const key = participantKey(EVENT_ID, participantId);
   const current = await db.send(new GetCommand({ TableName: TABLE_NAME, Key: key }));
   const participant = current.Item as ParticipantRecord | undefined;
-  if (!participant?.claimCodeHash || participant.claimCodeHash !== hashToken(claimCode)) {
+  const claimHash = hashToken(claimCode);
+  if (participant?.participantTokenHash === claimHash) {
+    return response(200, { participantToken: claimCode, name: participant.name });
+  }
+  if (!participant?.claimCodeHash || participant.claimCodeHash !== claimHash) {
     throw new HttpError(401, "This claim link is invalid or has already been used.");
   }
 
-  const participantToken = newToken();
   try {
     await db.send(new UpdateCommand({
       TableName: TABLE_NAME,
@@ -200,16 +203,16 @@ async function claim(event: APIGatewayProxyEventV2) {
       UpdateExpression: "SET participantTokenHash = :token, claimedAt = :now REMOVE claimCodeHash",
       ConditionExpression: "claimCodeHash = :claim AND attribute_not_exists(participantTokenHash)",
       ExpressionAttributeValues: {
-        ":token": hashToken(participantToken),
+        ":token": claimHash,
         ":now": new Date().toISOString(),
-        ":claim": hashToken(claimCode),
+        ":claim": claimHash,
       },
     }));
   } catch {
     throw new HttpError(409, "This participant has already been claimed.");
   }
 
-  return response(200, { participantToken, name: participant.name });
+  return response(200, { participantToken: claimCode, name: participant.name });
 }
 
 async function myProfile(event: APIGatewayProxyEventV2) {
@@ -259,6 +262,27 @@ async function organizerStatus(event: APIGatewayProxyEventV2) {
     },
     participants,
   });
+}
+
+async function resetParticipantLink(event: APIGatewayProxyEventV2, participantId: string) {
+  await requireOrganizer(event);
+  const key = participantKey(EVENT_ID, participantId);
+  const current = await db.send(new GetCommand({ TableName: TABLE_NAME, Key: key }));
+  const participant = current.Item as ParticipantRecord | undefined;
+  if (!participant) throw new HttpError(404, "Participant not found.");
+
+  const participantToken = newToken();
+  await db.send(new UpdateCommand({
+    TableName: TABLE_NAME,
+    Key: key,
+    UpdateExpression: "SET participantTokenHash = :token, claimedAt = :now REMOVE claimCodeHash",
+    ExpressionAttributeValues: {
+      ":token": hashToken(participantToken),
+      ":now": new Date().toISOString(),
+    },
+  }));
+
+  return response(200, { participantId, name: participant.name, participantToken });
 }
 
 async function drawNames(event: APIGatewayProxyEventV2) {
@@ -341,6 +365,10 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     if (method === "GET" && path === "/api/recipient") return await recipientProfile(event);
     if (method === "GET" && path === "/api/admin/status") return await organizerStatus(event);
     if (method === "POST" && path === "/api/admin/draw") return await drawNames(event);
+    const resetLinkMatch = path.match(/^\/api\/admin\/participants\/([^/]+)\/reset-link$/);
+    if (method === "POST" && resetLinkMatch) {
+      return await resetParticipantLink(event, decodeURIComponent(resetLinkMatch[1]));
+    }
     if (method === "DELETE" && path === "/api/admin/event") return await deleteExchange(event);
     return response(404, { error: "Route not found." });
   } catch (error) {
