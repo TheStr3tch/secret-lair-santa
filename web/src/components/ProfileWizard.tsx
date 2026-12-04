@@ -153,7 +153,7 @@ export function ProfileWizard({ token, onDone }: { token: string; onDone: () => 
             <Field label="What parts of Magic do you love most?" hint="Colors, planes, characters, creature types, mechanics, artists, or styles." required>
               <ChoiceCards options={magicInterests} selected={profile.magicInterests ?? []} multiple onChange={(value) => setProfile(current => ({ ...current, magicInterests: value, favoriteColors: value.includes("Favorite colors") ? current.favoriteColors : [] }))} />
             </Field>
-            {profile.magicInterests?.includes("Favorite colors") && <Field label="Favorite mana colors" hint="Choose up to three, including Colorless." required><ChoiceCards options={manaColors} selected={profile.favoriteColors ?? []} onChange={value => update("favoriteColors", value)} multiple maxSelections={3} /></Field>}
+            {profile.magicInterests?.includes("Favorite colors") && <Field label="Favorite mana colors" hint="Choose up to three, including Colorless." required><ChoiceCards options={manaColors} selected={profile.favoriteColors ?? []} onChange={value => update("favoriteColors", value)} multiple maxSelections={3} manaIcons /></Field>}
             <Field label="Anything else?" hint="Favorite artists, characters, mechanics, or other details (optional)."><textarea value={profile.magicLove} onChange={(event) => update("magicLove", event.target.value)} rows={3} /></Field>
             <Field label="How would you describe your playstyle?" hint="Choose everything that feels like you.">
               <ChoiceCards options={playstyles} selected={profile.playstyles} onChange={(value) => update("playstyles", value)} multiple />

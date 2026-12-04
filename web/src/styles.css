@@ -113,6 +113,8 @@ input:focus, textarea:focus, select:focus { border-color: var(--gold); box-shado
 .choice-card--active { background: rgba(126, 45, 67, 0.27); border-color: var(--gold-dark); }
 .choice-card__mark { display: grid; width: 1.15rem; height: 1.15rem; place-items: center; color: #23191d; background: #151012; border: 1px solid #70555f; border-radius: 0.3rem; font-size: 0.78rem; }
 .choice-card--active .choice-card__mark { background: var(--gold); border-color: var(--gold); }
+.choice-card__label { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
+.mana-icon { width: 1.65rem; height: 1.65rem; flex: 0 0 auto; }
 .deck-list, .deck-entry { display: grid; gap: 0.7rem; }
 .deck-entry { padding: 0.9rem; background: #21191d; border: 1px solid var(--line); border-radius: 0.8rem; }
 .wizard-actions { position: fixed; z-index: 10; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; padding: 0.8rem 1rem calc(0.8rem + env(safe-area-inset-bottom)); background: rgba(18, 14, 16, 0.94); border-top: 1px solid var(--line); backdrop-filter: blur(16px); }
