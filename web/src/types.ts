@@ -17,6 +17,8 @@ export interface MailingAddress {
 }
 
 export interface ParticipantProfile {
+  magicInterests?: string[];
+  favoriteColors?: string[];
   resources?: Array<{ platform: string; url: string; description: string }>;
   magicLove: string;
   playstyles: string[];
@@ -53,6 +55,8 @@ export interface EventSummary {
 }
 
 export const emptyProfile: ParticipantProfile = {
+  magicInterests: [],
+  favoriteColors: [],
   resources: [],
   magicLove: "",
   playstyles: [],

@@ -3,6 +3,9 @@ import { api } from "../api";
 import { emptyProfile, type ParticipantProfile } from "../types";
 import { ChoiceCards, Field } from "./Field";
 
+const magicInterests = ["Favorite colors", "Creature types and typal decks", "Lore and storytelling", "Card artwork", "Planes and settings", "Legendary creatures and characters", "Deckbuilding and brewing", "Unusual mechanics", "Collecting and alternate printings", "Social interaction and game nights", "Other"];
+const manaColors = ["White", "Blue", "Black", "Red", "Green", "Colorless"];
+
 const playstyles = [
   "Big creatures and combat", "Tokens or typal decks", "Artifacts", "Spellslinger",
   "Graveyard and recursion", "Politics and table interaction", "Chaos and unusual effects",
@@ -86,8 +89,12 @@ export function ProfileWizard({ token, onDone }: { token: string; onDone: () => 
 
   const next = () => {
     setError("");
-    if (step === 0 && (!profile.magicLove.trim() || !profile.favoriteDeck.trim())) {
+    if (step === 0 && (!(profile.magicInterests?.length || profile.magicLove.trim()) || !profile.favoriteDeck.trim())) {
       setError("Tell your Santa what you love about Magic and name a favorite deck or commander.");
+      return;
+    }
+    if (step === 0 && profile.magicInterests?.includes("Favorite colors") && !profile.favoriteColors?.length) {
+      setError("Choose one to three favorite colors, including Colorless if you like.");
       return;
     }
     if (step === 2 && profile.giftTypes.length === 0) {
@@ -144,8 +151,10 @@ export function ProfileWizard({ token, onDone }: { token: string; onDone: () => 
         {step === 0 && (
           <>
             <Field label="What parts of Magic do you love most?" hint="Colors, planes, characters, creature types, mechanics, artists, or styles." required>
-              <textarea value={profile.magicLove} onChange={(event) => update("magicLove", event.target.value)} rows={5} />
+              <ChoiceCards options={magicInterests} selected={profile.magicInterests ?? []} multiple onChange={(value) => setProfile(current => ({ ...current, magicInterests: value, favoriteColors: value.includes("Favorite colors") ? current.favoriteColors : [] }))} />
             </Field>
+            {profile.magicInterests?.includes("Favorite colors") && <Field label="Favorite mana colors" hint="Choose up to three, including Colorless." required><ChoiceCards options={manaColors} selected={profile.favoriteColors ?? []} onChange={value => update("favoriteColors", value)} multiple maxSelections={3} /></Field>}
+            <Field label="Anything else?" hint="Favorite artists, characters, mechanics, or other details (optional)."><textarea value={profile.magicLove} onChange={(event) => update("magicLove", event.target.value)} rows={3} /></Field>
             <Field label="How would you describe your playstyle?" hint="Choose everything that feels like you.">
               <ChoiceCards options={playstyles} selected={profile.playstyles} onChange={(value) => update("playstyles", value)} multiple />
             </Field>

@@ -29,7 +29,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="app-shell">
       <header className="site-header">
         <button className="brand" type="button" onClick={() => navigate("/")}>
-          <span className="brand__sigil" aria-hidden="true">✦</span>
+          <span className="brand__sigil" aria-hidden="true">✦<svg className="brand__hat" viewBox="0 0 36 28" aria-hidden="true"><path d="M4 21 Q5 7 16 4 Q26 0 32 14 L27 17 Q23 10 21 13 L23 22Z" fill="#ba263f" stroke="#732037" strokeWidth="1.2"/><rect x="2" y="19" width="24" height="7" rx="3.5" fill="#fff6e7"/><circle cx="31" cy="15" r="4.5" fill="#fff6e7"/></svg></span>
           <span>Secret Lair Santa</span>
         </button>
       </header>
@@ -380,7 +380,7 @@ function RecipientProfile({ name, profile }: { name: string; profile: Participan
       <h1>{name}</h1>
       <p className="hero__lead">Use these as personal clues, not a checklist. The thoughtful surprise is still yours.</p>
       <div className="card profile-display">
-        <RecipientSection title="Their Magic personality"><p>{profile.magicLove}</p>{profile.playstyles.length > 0 && <div className="tag-list">{profile.playstyles.map((item) => <span key={item}>{item}</span>)}</div>}<h3>Favorite deck or commander</h3><p>{profile.favoriteDeck}</p></RecipientSection>
+        <RecipientSection title="Their Magic personality">{(profile.magicInterests ?? []).length > 0 && <div className="tag-list">{profile.magicInterests?.map(item => <span key={item}>{item}</span>)}</div>}{(profile.favoriteColors ?? []).length > 0 && <><h3>Favorite mana colors</h3><div className="tag-list">{profile.favoriteColors?.map(color => <span key={color}>{color}</span>)}</div></>}{profile.magicLove && <p>{profile.magicLove}</p>}{profile.playstyles.length > 0 && <div className="tag-list">{profile.playstyles.map((item) => <span key={item}>{item}</span>)}</div>}<h3>Favorite deck or commander</h3><p>{profile.favoriteDeck}</p></RecipientSection>
         {profile.currentDecks.some((deck) => deck.name) && <RecipientSection title="Decks they’re playing or building"><div className="deck-display">{profile.currentDecks.filter((deck) => deck.name).map((deck, index) => <div key={`${deck.name}-${index}`}><strong>{deck.name}</strong>{safeLink(deck.link) && <a href={safeLink(deck.link)} target="_blank" rel="noreferrer">Open deck list</a>}</div>)}</div></RecipientSection>}
         <RecipientSection title="Cards and wishlists">{profile.wantedSingles && <><h3>Singles or upgrades</h3><p>{profile.wantedSingles}</p></>}{profile.wishlistLinks && <><h3>Helpful links</h3><p className="pre-wrap">{profile.wishlistLinks}</p></>}{profile.surpriseSingles && <p><strong>Surprise singles:</strong> {profile.surpriseSingles}</p>}</RecipientSection>
         {(profile.resources ?? []).length > 0 && <RecipientSection title="Magic resources"><div className="deck-display">{profile.resources?.filter(resource => safeLink(resource.url)).map((resource, index) => <div key={index}><span><strong>{resource.platform}</strong>{resource.description && <p>{resource.description}</p>}</span><a href={safeLink(resource.url)} target="_blank" rel="noopener noreferrer">Open link</a></div>)}</div></RecipientSection>}

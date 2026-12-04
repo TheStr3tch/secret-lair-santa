@@ -47,6 +47,8 @@ p { line-height: 1.65; }
 .site-header { position: sticky; z-index: 20; top: 0; display: flex; justify-content: center; padding: 0.8rem max(1rem, env(safe-area-inset-left)); background: rgba(18, 14, 16, 0.86); border-bottom: 1px solid var(--line); backdrop-filter: blur(16px); }
 .brand { display: inline-flex; align-items: center; gap: 0.65rem; padding: 0.4rem; border: 0; color: var(--ink); background: transparent; font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; letter-spacing: 0.03em; }
 .brand__sigil { display: grid; width: 1.9rem; height: 1.9rem; place-items: center; color: #1c1317; background: linear-gradient(145deg, #f1d99d, #ad7c37); border-radius: 50%; box-shadow: 0 0 24px rgba(229, 198, 138, 0.22); }
+.brand__sigil { position: relative; }
+.brand__hat { position: absolute; width: 1.9rem; height: 1.48rem; top: -0.78rem; left: -0.23rem; transform: rotate(-14deg); pointer-events: none; }
 main { width: min(100%, 74rem); flex: 1; margin: 0 auto; padding: 2rem 1rem 7rem; }
 footer { padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); color: #8e8185; border-top: 1px solid var(--line); text-align: center; font-size: 0.8rem; }
 

@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { validateBootstrap, validateProfile } from "../src/validation.js";
 
+test("Magic interests accept three mana colors including Colorless", () => {
+  const base = { magicInterests: ["Favorite colors", "Card artwork"], favoriteDeck: "Mathas", giftTypes: ["Singles"] };
+  assert.deepEqual(validateProfile({ ...base, favoriteColors: ["White", "Black", "Colorless"] }).favoriteColors, ["White", "Black", "Colorless"]);
+  assert.throws(() => validateProfile({ ...base, favoriteColors: ["White", "Blue", "Black", "Red"] }), /up to three/);
+  assert.throws(() => validateProfile({ ...base, favoriteColors: [] }), /at least one/);
+  assert.deepEqual(validateProfile({ ...base, magicInterests: ["Card artwork"], favoriteColors: ["White"] }).favoriteColors, []);
+});
+
 test("Magic resources are optional, preserve descriptions, and reject unsafe URLs", () => {
   const base = { magicLove: "Commander", favoriteDeck: "Mathas", giftTypes: ["Singles"] };
   assert.deepEqual(validateProfile(base).resources, []);

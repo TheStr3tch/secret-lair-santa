@@ -40,6 +40,7 @@ export function validateProfile(value: unknown, addressRequired = false): Partic
   };
 
   const profile: ParticipantProfile = {
+    magicInterests: [...new Set(textArray(input.magicInterests, 20, 80))].filter(interest => ["Favorite colors", "Creature types and typal decks", "Lore and storytelling", "Card artwork", "Planes and settings", "Legendary creatures and characters", "Deckbuilding and brewing", "Unusual mechanics", "Collecting and alternate printings", "Social interaction and game nights", "Other"].includes(interest)),
     resources: Array.isArray(input.resources) ? input.resources.slice(0, 10).flatMap((entry) => {
       if (!entry || typeof entry !== "object") return [];
       const url = text(entry.url, 500);
@@ -67,7 +68,11 @@ export function validateProfile(value: unknown, addressRequired = false): Partic
     ...(addressRequired || mailingAddress.addressLine1 ? { mailingAddress } : {}),
   };
 
-  if (!profile.magicLove || !profile.favoriteDeck || profile.giftTypes.length === 0) {
+  const colors = [...new Set(textArray(input.favoriteColors, 20, 20))];
+  if (colors.length > 3 || colors.some(color => !["White", "Blue", "Black", "Red", "Green", "Colorless"].includes(color))) throw new Error("Choose up to three valid favorite mana colors.");
+  profile.favoriteColors = profile.magicInterests?.includes("Favorite colors") ? colors : [];
+  if (profile.magicInterests?.includes("Favorite colors") && !colors.length) throw new Error("Choose at least one favorite mana color.");
+  if (!(profile.magicLove || profile.magicInterests?.length) || !profile.favoriteDeck || profile.giftTypes.length === 0) {
     throw new Error("Favorite Magic interests, favorite deck, and gift types are required.");
   }
   if (addressRequired && (!mailingAddress.recipientName || !mailingAddress.addressLine1 ||
