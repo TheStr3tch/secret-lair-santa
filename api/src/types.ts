@@ -35,6 +35,7 @@ export interface MailingAddress {
 }
 
 export interface ParticipantProfile {
+  resources?: Array<{ platform: string; url: string; description: string }>;
   magicLove: string;
   playstyles: string[];
   favoriteDeck: string;

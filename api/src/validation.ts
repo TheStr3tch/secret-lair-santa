@@ -40,6 +40,16 @@ export function validateProfile(value: unknown, addressRequired = false): Partic
   };
 
   const profile: ParticipantProfile = {
+    resources: Array.isArray(input.resources) ? input.resources.slice(0, 10).flatMap((entry) => {
+      if (!entry || typeof entry !== "object") return [];
+      const url = text(entry.url, 500);
+      if (!url) return [];
+      try {
+        const parsed = new URL(url);
+        if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error();
+      } catch { throw new Error("Provide a valid HTTP or HTTPS resource link."); }
+      return [{ platform: text(entry.platform, 40) || "Other", url, description: text(entry.description, 200) }];
+    }) : [],
     magicLove: text(input.magicLove, 2_000),
     playstyles: textArray(input.playstyles, 20, 80),
     favoriteDeck: text(input.favoriteDeck, 2_000),

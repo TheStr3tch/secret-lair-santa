@@ -34,7 +34,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         </button>
       </header>
       <main>{children}</main>
-      <footer>Made for the pod. Keep the draw secret.</footer>
+      <footer>Made for the pod. Keep the draw secret. {(storage.participantToken() || storage.organizerToken()) && <button className="text-button" type="button" onClick={() => { storage.clear(); window.location.replace(window.location.pathname); }}>Sign out</button>}</footer>
     </div>
   );
 }
@@ -252,6 +252,8 @@ function OrganizerPage({ onDrawn }: { onDrawn: () => void }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState("");
   const [resettingId, setResettingId] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [notice, setNotice] = useState("");
   const [resetLink, setResetLink] = useState<{ name: string; url: string } | null>(null);
   const load = (value = token) => {
     if (!value) return;
@@ -339,6 +341,21 @@ function OrganizerPage({ onDrawn }: { onDrawn: () => void }) {
         ? <button className="primary-button" type="button" disabled={!ready} onClick={draw}>{ready ? "Draw names" : "Waiting for everyone"}</button>
         : <div className="alert alert--success">Names have been drawn. Everyone can now open their private recipient page.</div>}
       {error && <ErrorCard message={error} />}
+      <div className="card form-card">
+        <h2>Organizer controls</h2>
+        <button className="secondary-button" type="button" onClick={async () => {
+          try { await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#/organizer-access/${encodeURIComponent(token)}`); setNotice("Recovery link copied. Keep it private."); }
+          catch { setNotice("Unable to copy. Try again with this page focused."); }
+        }}>Copy organizer recovery link</button>
+        <p className="muted">Starting over permanently removes every profile, assignment and private link in this exchange.</p>
+        <button className="text-button danger" type="button" disabled={deleting || Boolean(resettingId)} onClick={async () => {
+          if (window.prompt("Permanently delete this exchange? Type DELETE to confirm.") !== "DELETE") return;
+          setDeleting(true); setError("");
+          try { await api.deleteExchange(token); storage.clear(); window.location.replace(`${window.location.pathname}#/setup`); window.location.reload(); }
+          catch (caught) { setError(caught instanceof Error ? caught.message : "Unable to delete exchange."); setDeleting(false); }
+        }}>{deleting ? "Deleting…" : "Start a new exchange"}</button>
+        {notice && <p role="status">{notice}</p>}
+      </div>
     </section>
   );
 }
@@ -366,6 +383,7 @@ function RecipientProfile({ name, profile }: { name: string; profile: Participan
         <RecipientSection title="Their Magic personality"><p>{profile.magicLove}</p>{profile.playstyles.length > 0 && <div className="tag-list">{profile.playstyles.map((item) => <span key={item}>{item}</span>)}</div>}<h3>Favorite deck or commander</h3><p>{profile.favoriteDeck}</p></RecipientSection>
         {profile.currentDecks.some((deck) => deck.name) && <RecipientSection title="Decks they’re playing or building"><div className="deck-display">{profile.currentDecks.filter((deck) => deck.name).map((deck, index) => <div key={`${deck.name}-${index}`}><strong>{deck.name}</strong>{safeLink(deck.link) && <a href={safeLink(deck.link)} target="_blank" rel="noreferrer">Open deck list</a>}</div>)}</div></RecipientSection>}
         <RecipientSection title="Cards and wishlists">{profile.wantedSingles && <><h3>Singles or upgrades</h3><p>{profile.wantedSingles}</p></>}{profile.wishlistLinks && <><h3>Helpful links</h3><p className="pre-wrap">{profile.wishlistLinks}</p></>}{profile.surpriseSingles && <p><strong>Surprise singles:</strong> {profile.surpriseSingles}</p>}</RecipientSection>
+        {(profile.resources ?? []).length > 0 && <RecipientSection title="Magic resources"><div className="deck-display">{profile.resources?.filter(resource => safeLink(resource.url)).map((resource, index) => <div key={index}><span><strong>{resource.platform}</strong>{resource.description && <p>{resource.description}</p>}</span><a href={safeLink(resource.url)} target="_blank" rel="noopener noreferrer">Open link</a></div>)}</div></RecipientSection>}
         <RecipientSection title="Gift inspiration"><div className="tag-list">{profile.giftTypes.map((item) => <span key={item}>{item}</span>)}</div>{profile.giftFocus && <p><strong>Most exciting direction:</strong> {profile.giftFocus}</p>}{profile.productPreferences && <p>{profile.productPreferences}</p>}{profile.shirtSize && <p><strong>Shirt size:</strong> {profile.shirtSize}</p>}</RecipientSection>
         <RecipientSection title="Personal clues">{profile.customGifts && <p><strong>Custom gifts:</strong> {profile.customGifts}</p>}{profile.avoid && <p><strong>Please avoid:</strong> {profile.avoid}</p>}{profile.personalClue && <blockquote>{profile.personalClue}</blockquote>}</RecipientSection>
         {profile.mailingAddress && <RecipientSection title="Where to send their gift"><address className="mailing-address"><strong>{profile.mailingAddress.recipientName}</strong><br />{profile.mailingAddress.addressLine1}<br />{profile.mailingAddress.addressLine2 && <>{profile.mailingAddress.addressLine2}<br /></>}{profile.mailingAddress.city}, {profile.mailingAddress.stateOrProvince} {profile.mailingAddress.postalCode}<br />{profile.mailingAddress.country}</address>{profile.mailingAddress.deliveryNotes && <p><strong>Delivery notes:</strong> {profile.mailingAddress.deliveryNotes}</p>}</RecipientSection>}

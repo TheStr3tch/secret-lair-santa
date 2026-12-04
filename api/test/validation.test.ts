@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { validateBootstrap, validateProfile } from "../src/validation.js";
 
+test("Magic resources are optional, preserve descriptions, and reject unsafe URLs", () => {
+  const base = { magicLove: "Commander", favoriteDeck: "Mathas", giftTypes: ["Singles"] };
+  assert.deepEqual(validateProfile(base).resources, []);
+  const resource = { platform: "Scryfall", url: "https://scryfall.com/search?q=knight", description: "Upgrade ideas" };
+  assert.deepEqual(validateProfile({ ...base, resources: [resource] }).resources, [resource]);
+  assert.throws(() => validateProfile({ ...base, resources: [{ ...resource, url: "javascript:alert(1)" }] }), /valid HTTP/);
+});
+
 test("validateBootstrap accepts six unique participants", () => {
   const result = validateBootstrap({
     title: "Secret Lair Santa",

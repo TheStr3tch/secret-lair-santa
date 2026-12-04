@@ -172,7 +172,21 @@ export function ProfileWizard({ token, onDone }: { token: string; onDone: () => 
             <Field label="Any singles or deck upgrades you’ve been looking for?">
               <textarea value={profile.wantedSingles} onChange={(event) => update("wantedSingles", event.target.value)} rows={5} />
             </Field>
-            <Field label="Wishlist or collection links" hint="Archidekt, Moxfield, TCGplayer, a spreadsheet, or anything else helpful.">
+            <Field label="Magic resources" hint="Add deck lists, card searches, wishlists, or power-level analyses for your Santa.">
+              <div className="deck-list">
+                {(profile.resources ?? []).map((resource, index) => {
+                  const change = (key: keyof typeof resource, value: string) => update("resources", (profile.resources ?? []).map((item, i) => i === index ? { ...item, [key]: value } : item));
+                  return <div className="deck-entry" key={index}>
+                    <select aria-label={`Resource ${index + 1} platform`} value={resource.platform} onChange={(e) => change("platform", e.target.value)}>{["Archidekt", "Moxfield", "Scryfall", "Commander Salt", "ManaBox", "TCGplayer", "Other"].map(platform => <option key={platform}>{platform}</option>)}</select>
+                    <input aria-label={`Resource ${index + 1} URL`} placeholder="https://…" inputMode="url" value={resource.url} onChange={(e) => change("url", e.target.value)} />
+                    <input aria-label={`Resource ${index + 1} description`} placeholder="What should your Santa know? (optional)" value={resource.description} onChange={(e) => change("description", e.target.value)} />
+                    <button className="text-button danger" type="button" onClick={() => update("resources", (profile.resources ?? []).filter((_, i) => i !== index))}>Remove</button>
+                  </div>;
+                })}
+                {(profile.resources?.length ?? 0) < 10 && <button className="secondary-button" type="button" onClick={() => update("resources", [...(profile.resources ?? []), { platform: "Archidekt", url: "", description: "" }])}>+ Add Magic resource</button>}
+              </div>
+            </Field>
+            <Field label="Additional wishlist or collection notes" hint="Existing links and notes are preserved here.">
               <textarea value={profile.wishlistLinks} onChange={(event) => update("wishlistLinks", event.target.value)} rows={3} inputMode="url" />
             </Field>
             <Field label="How do you feel about surprise singles?">

@@ -17,6 +17,7 @@ const participantHeaders = (token: string) => ({ authorization: `Bearer ${token}
 const organizerHeaders = (token: string) => ({ "x-organizer-token": token });
 
 export const api = {
+  deleteExchange: (token: string) => request<{ deleted: true }>("/api/admin/event", { method: "DELETE", headers: organizerHeaders(token) }),
   event: () => request<EventSummary>("/api/event"),
   bootstrap: (secret: string, body: unknown) => request<{
     organizerToken: string;

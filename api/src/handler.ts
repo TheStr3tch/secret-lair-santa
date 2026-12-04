@@ -1,7 +1,6 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
-  BatchWriteCommand,
   DynamoDBDocumentClient,
   GetCommand,
   PutCommand,
@@ -66,6 +65,7 @@ async function getEvent(): Promise<EventRecord | undefined> {
 async function listParticipants(): Promise<ParticipantRecord[]> {
   const result = await db.send(new QueryCommand({
     TableName: TABLE_NAME,
+    ConsistentRead: true,
     KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
     ExpressionAttributeValues: {
       ":pk": `EVENT#${EVENT_ID}`,
@@ -336,18 +336,12 @@ async function recipientProfile(event: APIGatewayProxyEventV2) {
 }
 
 async function deleteExchange(event: APIGatewayProxyEventV2) {
-  await requireOrganizer(event);
+  const currentEvent = await requireOrganizer(event);
   const participants = await listParticipants();
-  const keys = [eventKey(EVENT_ID), ...participants.map((item) => participantKey(EVENT_ID, item.participantId))];
-  for (let index = 0; index < keys.length; index += 25) {
-    let pending = keys.slice(index, index + 25).map((Key) => ({ DeleteRequest: { Key } }));
-    do {
-      const result = await db.send(new BatchWriteCommand({
-        RequestItems: { [TABLE_NAME]: pending },
-      }));
-      pending = (result.UnprocessedItems?.[TABLE_NAME] ?? []) as typeof pending;
-    } while (pending.length > 0);
-  }
+  await db.send(new TransactWriteCommand({ TransactItems: [
+    { Delete: { TableName: TABLE_NAME, Key: eventKey(EVENT_ID), ConditionExpression: "organizerTokenHash = :token", ExpressionAttributeValues: { ":token": currentEvent.organizerTokenHash } } },
+    ...participants.map(item => ({ Delete: { TableName: TABLE_NAME, Key: participantKey(EVENT_ID, item.participantId) } })),
+  ] }));
   return response(200, { deleted: true });
 }
 
